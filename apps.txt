@@ -1,0 +1,2 @@
+# One app per line: <name> <https-repo-url>. The name is also the subdomain.
+# hello https://github.com/you/hello.git

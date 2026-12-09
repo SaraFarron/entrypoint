@@ -1,0 +1,38 @@
+# Shared infrastructure: Caddy (HTTPS and routing) and the apex landing page.
+# App containers join the "proxy" network and are routed by their labels.
+services:
+  caddy:
+    image: lucaslorentz/caddy-docker-proxy:2.13
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      # Networks Caddy uses to reach app containers.
+      - CADDY_INGRESS_NETWORKS=proxy
+    labels:
+      # Global option (no caddy value): ACME account email for Let's Encrypt.
+      caddy.email: ${ACME_EMAIL}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - caddy_data:/data
+    networks:
+      - proxy
+
+  landing:
+    image: nginx:alpine
+    restart: unless-stopped
+    volumes:
+      - ./landing:/usr/share/nginx/html:ro
+    labels:
+      caddy: ${DOMAIN}
+      caddy.reverse_proxy: "{{upstreams 80}}"
+    networks:
+      - proxy
+
+volumes:
+  caddy_data: {}
+
+networks:
+  proxy:
+    name: proxy

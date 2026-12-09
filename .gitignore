@@ -1,0 +1,6 @@
+# Runtime state on the VPS, created by deploy.sh
+apps/
+env/
+state/
+deploy.log
+.deploy.lock

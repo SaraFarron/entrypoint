@@ -1,0 +1,21 @@
+# Template for an app repo: copy this file to the repo root as docker-compose.yml.
+# The app must listen on the port in the caddy.reverse_proxy label (3000 here).
+# Secrets go in the VPS's /srv/infra/env/<name>.env, never in git. deploy.sh
+# symlinks that file in as .env, and env_file below reads it.
+services:
+  web:
+    build: .
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    labels:
+      # APP_HOST (<name>.DOMAIN) is set by deploy.sh.
+      caddy: ${APP_HOST}
+      caddy.reverse_proxy: "{{upstreams 3000}}"
+    networks:
+      - proxy
+
+networks:
+  proxy:
+    external: true
