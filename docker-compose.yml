@@ -25,7 +25,7 @@ services:
     volumes:
       - ./landing:/usr/share/nginx/html:ro
     labels:
-      caddy: ${DOMAIN}
+      caddy: ${DOMAIN} www.${DOMAIN}
       caddy.reverse_proxy: "{{upstreams 80}}"
     networks:
       - proxy
