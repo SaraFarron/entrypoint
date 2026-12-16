@@ -1,12 +1,62 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Welcome</title>
-</head>
-<body>
-  <h1>Welcome</h1>
-  <p>This server is up.</p>
-</body>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Apps hosted on this server.">
+    <title>Welcome</title>
+    <link rel="stylesheet" href="css/app.css">
+  </head>
+  <body class="min-h-screen bg-base-100 text-base-content antialiased">
+    <header class="mx-auto max-w-3xl px-6 pt-20 pb-14 text-center">
+      <h1 class="text-4xl font-extrabold tracking-tight sm:text-5xl">Hey, thanks for visiting my site!</h1>
+      <p class="mt-4 text-lg text-base-content/70">Check out what I have:</p>
+    </header>
+
+    <main id="apps" class="mx-auto grid max-w-5xl gap-6 px-6 pb-24 sm:grid-cols-2 lg:grid-cols-3"></main>
+    <p id="no-apps" class="hidden pb-24 text-center text-base-content/60">Nothing here yet.</p>
+
+    <template id="app-card">
+      <a class="card bg-base-200 no-underline shadow-md transition duration-200 hover:-translate-y-1 hover:shadow-xl">
+        <div class="card-body">
+          <h2 class="card-title text-2xl capitalize" data-name></h2>
+          <p class="break-all text-sm text-base-content/60" data-host></p>
+        </div>
+      </a>
+    </template>
+
+    <script>
+      (function () {
+        // The apex and www serve this page. Drop "www." so each app link is <name>.<domain>.
+        var domain = location.hostname.replace(/^www\./, "");
+        var grid = document.getElementById("apps");
+        var template = document.getElementById("app-card");
+        var empty = document.getElementById("no-apps");
+
+        // deploy.sh copies apps.txt here, one "<name> <repo-url>" per line. Only the name is used.
+        fetch("apps.txt", { cache: "no-store" })
+          .then(function (res) {
+            return res.ok ? res.text() : "";
+          })
+          .catch(function () {
+            return "";
+          })
+          .then(function (text) {
+            text.split("\n").forEach(function (line) {
+              var name = line.trim().split(/\s+/)[0];
+              // Comments and blank lines don't match the name pattern, so they are skipped.
+              if (!/^[a-z0-9-]+$/.test(name)) return;
+
+              var card = template.content.firstElementChild.cloneNode(true);
+              var host = name + "." + domain;
+              card.href = "https://" + host;
+              card.querySelector("[data-name]").textContent = name;
+              card.querySelector("[data-host]").textContent = host;
+              grid.appendChild(card);
+            });
+            empty.classList.toggle("hidden", grid.children.length > 0);
+          });
+      })();
+    </script>
+  </body>
 </html>

@@ -4,3 +4,6 @@ env/
 state/
 deploy.log
 .deploy.lock
+
+# Copied from apps.txt by deploy.sh for the landing page
+landing/apps.txt

@@ -1,0 +1,8 @@
+@import "tailwindcss";
+
+@plugin "./vendor/daisyui.mjs" {
+  themes: nord --default, dim --prefersdark;
+  include: card;
+}
+
+@source "../*.html";

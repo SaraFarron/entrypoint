@@ -72,6 +72,8 @@ main() {
   flock -n 9 || exit 0
 
   pull_infra
+  # The landing page reads this copy to list every app, even if a deploy below fails.
+  cp apps.txt landing/apps.txt || log "cannot copy apps.txt to landing/"
   deploy_all
   docker image prune -f >/dev/null || log "docker image prune failed"
 }
