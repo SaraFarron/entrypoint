@@ -4,7 +4,7 @@ Infrastructure for one Ubuntu VPS running Docker. Caddy serves HTTPS for `*.DOMA
 
 ## Architecture
 
-- `docker-compose.yml` runs `caddy` (caddy-docker-proxy, which reads Docker labels and gets certificates) and `landing` (a static page on the apex domain). Both are on the `proxy` network.
+- `docker-compose.yml` runs `caddy` (caddy-docker-proxy, which reads Docker labels and gets certificates), `landing` (a static page on the apex domain), and `smtp` (outbound mail for the apps, built from `mail/`). All are on the `proxy` network.
 - `landing/` is the apex page. `deploy.sh` copies `apps.txt` to `landing/apps.txt` on every run, and the page builds one card per app from it, linking to `<name>.DOMAIN`. Nothing in the landing page needs editing when an app is added.
 - Each app is a compose project in `apps/<name>`, cloned from its repo. Its `caddy` label serves `<name>.DOMAIN`.
 - `deploy.sh` keeps `apps/` in sync with the repos, links each app's `.env` to `env/<name>.env`, and runs `docker compose up` when a commit or env file changes.
@@ -32,6 +32,47 @@ Infrastructure for one Ubuntu VPS running Docker. Caddy serves HTTPS for `*.DOMA
    ```
    * * * * * /srv/infra/deploy.sh >> /srv/infra/deploy.log 2>&1
    ```
+
+## Send email from apps
+
+The `smtp` service sends mail for the apps, such as verification codes. It publishes no ports, so only containers on the `proxy` network can reach it. Postfix delivers each message directly to the recipient's mail server, and opendkim signs it with DKIM. Apps need no login.
+
+In an app, set SMTP host `smtp`, port `25`, no auth, no TLS, and use a From address on your domain, such as `noreply@DOMAIN`.
+
+Deliverability depends on DNS. After the first `docker compose up -d`, add these records at your DNS provider, replacing `VPS_IP`:
+
+| Name | Type | Value |
+| --- | --- | --- |
+| `@` | TXT | `v=spf1 ip4:VPS_IP -all` |
+| `mail._domainkey` | TXT | the DKIM value below |
+| `_dmarc` | TXT | `v=DMARC1; p=none; rua=mailto:you@example.com` |
+
+Get the DKIM value on the VPS. It prints as several quoted lines. Join them into one TXT value:
+
+```sh
+cd /srv/infra && docker compose exec smtp cat /etc/opendkim/keys/mail.txt
+```
+
+Also set the reverse DNS (PTR) of the VPS IP to `mail.DOMAIN` in your provider's panel. The `*` record already resolves `mail.DOMAIN`.
+
+Many VPS providers block outbound port 25 by default. Check it on the VPS:
+
+```sh
+timeout 5 bash -c '</dev/tcp/gmail-smtp-in.l.google.com/25' && echo open || echo blocked
+```
+
+If it is blocked, ask your provider to unblock it. This setup does not include a relay service such as SES or Postmark, so you would need to add one.
+
+Send a test message:
+
+```sh
+cd /srv/infra && docker compose exec smtp sh -c 'printf "Subject: test\n\nhello\n" | sendmail -f noreply@DOMAIN you@example.com'
+docker compose logs smtp | tail -n 20
+```
+
+Look for `status=sent` in the log. New IPs often land in spam, so check the score at mail-tester.com.
+
+After you change `mail/`, rebuild with `cd /srv/infra && docker compose up -d --build smtp`. If you change `DOMAIN`, delete the `dkim_keys` volume (see `docker volume ls`), restart `smtp`, and publish the new DKIM record.
 
 ## Add an app
 

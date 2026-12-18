@@ -1,5 +1,6 @@
-# Shared infrastructure: Caddy (HTTPS and routing) and the apex landing page.
-# App containers join the "proxy" network and are routed by their labels.
+# Shared infrastructure: Caddy (HTTPS and routing), the apex landing page, and
+# outbound SMTP. App containers join the "proxy" network and are routed by their
+# labels. Apps send mail through smtp:25 on that network.
 services:
   caddy:
     image: lucaslorentz/caddy-docker-proxy:2.13
@@ -30,8 +31,24 @@ services:
     networks:
       - proxy
 
+  smtp:
+    build: ./mail
+    # Reaps the opendkim child that Postfix does not wait on, since Postfix is PID 1.
+    init: true
+    restart: unless-stopped
+    environment:
+      - DOMAIN=${DOMAIN}
+    # No "ports:" on purpose. Only containers on the proxy network can reach it.
+    volumes:
+      - dkim_keys:/etc/opendkim/keys
+      - mail_spool:/var/spool/postfix
+    networks:
+      - proxy
+
 volumes:
   caddy_data: {}
+  dkim_keys: {}
+  mail_spool: {}
 
 networks:
   proxy:
